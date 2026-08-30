@@ -139,7 +139,10 @@ public enum Runtime {
             || ext == ".bundle" || ext == ".framework"
     }()
 
-    public static let modelDir: String = {
+    /// Where model artifacts are cached. Mutable for the same reason
+    /// `renderLogPath` is: tests redirect it so they never hash — or worse,
+    /// download — a real multi-megabyte model.
+    public static var modelDir: String = {
         if let override = ProcessInfo.processInfo.environment["FACESLIM_MODEL_DIR"], !override.isEmpty {
             return override
         }

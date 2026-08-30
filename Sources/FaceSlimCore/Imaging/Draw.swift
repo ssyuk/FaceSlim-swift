@@ -59,7 +59,12 @@ public enum Draw {
                     let spanEnd = crossings[index + 1]
                     index += 2
                     if spanEnd <= Double(xStart) || spanStart >= Double(xEnd + 1) { continue }
-                    for x in xStart...xEnd {
+                    // Walk only the columns the span actually touches; scanning
+                    // the whole row per span makes this quadratic in width.
+                    let firstColumn = Swift.max(xStart, Int(spanStart.rounded(.down)))
+                    let lastColumn = Swift.min(xEnd, Int(spanEnd.rounded(.up)))
+                    if firstColumn > lastColumn { continue }
+                    for x in firstColumn...lastColumn {
                         for subX in 0..<samples {
                             let sampleX = Double(x) + (Double(subX) + 0.5) / Double(samples)
                             if sampleX >= spanStart && sampleX < spanEnd {

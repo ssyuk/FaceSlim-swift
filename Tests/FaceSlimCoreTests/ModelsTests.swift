@@ -69,7 +69,30 @@ final class ModelManifestTests: XCTestCase {
 }
 
 /// Port of ModelInventoryTests.
+///
+/// Every case here points `Runtime.modelDir` at an empty temporary directory.
+/// Without that, the inventory hashes whatever real model artifacts happen to
+/// be cached beside the test binary, which turns a millisecond assertion into a
+/// 27-second SHA-256 of 53 MB.
 final class ModelInventoryTests: XCTestCase {
+
+    private var previousModelDir = ""
+    private var temporaryModelDir = ""
+
+    override func setUpWithError() throws {
+        previousModelDir = Runtime.modelDir
+        temporaryModelDir = PathUtil.join(NSTemporaryDirectory(),
+                                          "faceslim-models-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(atPath: temporaryModelDir,
+                                                withIntermediateDirectories: true)
+        Runtime.modelDir = temporaryModelDir
+    }
+
+    override func tearDown() {
+        Runtime.modelDir = previousModelDir
+        try? FileManager.default.removeItem(atPath: temporaryModelDir)
+        super.tearDown()
+    }
 
     func testModelPathsUseConfiguredModelDirectory() {
         XCTAssertEqual(PathUtil.dirname(ModelRegistry.landmarkPath), Runtime.modelDir)
@@ -196,6 +219,16 @@ final class RuntimeProviderTests: XCTestCase {
     }
 
     func testDiagnosticsListModelsWithoutBenchmark() {
+        // Redirect the cache so the diagnostics do not hash real artifacts.
+        let previousModelDir = Runtime.modelDir
+        let temporary = PathUtil.join(NSTemporaryDirectory(), "faceslim-diag-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(atPath: temporary, withIntermediateDirectories: true)
+        Runtime.modelDir = temporary
+        defer {
+            Runtime.modelDir = previousModelDir
+            try? FileManager.default.removeItem(atPath: temporary)
+        }
+
         let text = providerDiagnosticsText(providerPreference: "cpu",
                                            parserModel: ModelRegistry.defaultParserModel,
                                            runBenchmark: false,
