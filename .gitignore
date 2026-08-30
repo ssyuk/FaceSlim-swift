@@ -36,3 +36,10 @@ AGENTS.md
 .ai/
 PROJECT_CONTEXT.md
 CONTINUATION_PROMPT.md
+
+# Swift port
+.build/
+.swiftpm/
+!Docs/*.md
+!Tests/FaceSlimCoreTests/Fixtures/*.md
+!Plugin/**/*.md
