@@ -3,26 +3,43 @@
 
 import Foundation
 
-/// `BUILT_IN_PRESETS`. Declaration order matters: `--list-presets` prints in
-/// this order and the Presets tab lays buttons out in it, so this is an ordered
-/// array with a keyed lookup rather than a bare dictionary.
-public let builtInPresetsOrdered: [(name: String, values: [String: Int])] = [
-    ("Subtle",      ["jaw": 15, "cheeks": 10, "chin": 5,  "face_width": 10, "forehead": 0, "nose": 0]),
-    ("Moderate",    ["jaw": 35, "cheeks": 25, "chin": 15, "face_width": 20, "forehead": 0, "nose": 0]),
-    ("Strong",      ["jaw": 60, "cheeks": 45, "chin": 30, "face_width": 35, "forehead": 0, "nose": 0]),
-    ("V-Shape",     ["jaw": 70, "cheeks": 20, "chin": 40, "face_width": 15, "forehead": 0, "nose": 0]),
-    ("Oval",        ["jaw": 40, "cheeks": 35, "chin": 20, "face_width": 30, "forehead": 10, "nose": 0]),
-    ("Slim Nose",   ["jaw": 0,  "cheeks": 0,  "chin": 0,  "face_width": 0,  "forehead": 0, "nose": 50]),
-    ("Full Sculpt", ["jaw": 50, "cheeks": 40, "chin": 25, "face_width": 25, "forehead": 15, "nose": 30]),
-    ("Beauty",      ["skin_smooth": 40, "skin_tone_even": 25, "teeth_whiten": 20,
-                     "eye_sharpen": 30, "lip_color": 20]),
-    ("Glamour",     ["jaw": 30, "cheeks": 20, "nose": 20, "eye_enlarge": 25, "lip_plump": 20,
-                     "skin_smooth": 50, "teeth_whiten": 30, "eye_sharpen": 35, "lip_color": 30])
+/// `BUILT_IN_PRESETS`.
+///
+/// Two orders matter and both are preserved by storing ordered pairs rather
+/// than dictionaries: the preset order (which `--list-presets` prints and the
+/// Presets tab lays out) and the order of keys *within* a preset, which
+/// `--list-presets` also prints. Python gets both from dict insertion order;
+/// Swift dictionaries have none, so sorting here would silently change the
+/// documented CLI output.
+public let builtInPresetsOrdered: [(name: String, values: [(key: String, value: Int)])] = [
+    ("Subtle",      [("jaw", 15), ("cheeks", 10), ("chin", 5),
+                     ("face_width", 10), ("forehead", 0), ("nose", 0)]),
+    ("Moderate",    [("jaw", 35), ("cheeks", 25), ("chin", 15),
+                     ("face_width", 20), ("forehead", 0), ("nose", 0)]),
+    ("Strong",      [("jaw", 60), ("cheeks", 45), ("chin", 30),
+                     ("face_width", 35), ("forehead", 0), ("nose", 0)]),
+    ("V-Shape",     [("jaw", 70), ("cheeks", 20), ("chin", 40),
+                     ("face_width", 15), ("forehead", 0), ("nose", 0)]),
+    ("Oval",        [("jaw", 40), ("cheeks", 35), ("chin", 20),
+                     ("face_width", 30), ("forehead", 10), ("nose", 0)]),
+    ("Slim Nose",   [("jaw", 0), ("cheeks", 0), ("chin", 0),
+                     ("face_width", 0), ("forehead", 0), ("nose", 50)]),
+    ("Full Sculpt", [("jaw", 50), ("cheeks", 40), ("chin", 25),
+                     ("face_width", 25), ("forehead", 15), ("nose", 30)]),
+    ("Beauty",      [("skin_smooth", 40), ("skin_tone_even", 25), ("teeth_whiten", 20),
+                     ("eye_sharpen", 30), ("lip_color", 20)]),
+    ("Glamour",     [("jaw", 30), ("cheeks", 20), ("nose", 20), ("eye_enlarge", 25),
+                     ("lip_plump", 20), ("skin_smooth", 50), ("teeth_whiten", 30),
+                     ("eye_sharpen", 35), ("lip_color", 30)])
 ]
 
 public let builtInPresets: [String: [String: Int]] = {
     var table: [String: [String: Int]] = [:]
-    for entry in builtInPresetsOrdered { table[entry.name] = entry.values }
+    for entry in builtInPresetsOrdered {
+        var values: [String: Int] = [:]
+        for pair in entry.values { values[pair.key] = pair.value }
+        table[entry.name] = values
+    }
     return table
 }()
 

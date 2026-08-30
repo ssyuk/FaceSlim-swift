@@ -30,6 +30,7 @@ let package = Package(
     ],
     products: [
         .library(name: "FaceSlimCore", targets: ["FaceSlimCore"]),
+        .library(name: "FaceSlimAppleKit", targets: ["FaceSlimAppleKit"]),
         .executable(name: "faceslim", targets: ["FaceSlimCLI"])
     ],
     targets: [
@@ -37,9 +38,14 @@ let package = Package(
             name: "FaceSlimCore",
             path: "Sources/FaceSlimCore"
         ),
+        .target(
+            name: "FaceSlimAppleKit",
+            dependencies: ["FaceSlimCore"],
+            path: "Sources/FaceSlimAppleKit"
+        ),
         .executableTarget(
             name: "FaceSlimCLI",
-            dependencies: ["FaceSlimCore"],
+            dependencies: ["FaceSlimCore", "FaceSlimAppleKit"],
             path: "Sources/FaceSlimCLI"
         ),
         .testTarget(

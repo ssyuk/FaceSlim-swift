@@ -1,19 +1,17 @@
-// main.swift — entry point, mirroring FaceSlim_v1.py / faceslim/cli.py `main()`.
+// main.swift — the `faceslim` executable.
+//
+// Mirrors FaceSlim_v1.py / faceslim/cli.py `main()`. Platform backends are
+// registered first so the CLI can read and write real media; on a non-Apple
+// host FaceSlimAppleKit installs nothing and the media commands report the
+// missing backend rather than crashing.
 
 import Foundation
 import FaceSlimCore
+import FaceSlimAppleKit
 
-Runtime.bootstrap()
+FaceSlimAppleKit.install()
 
-// Phase 11 replaces this with the full argparse-equivalent front end in
-// FaceSlimCore/CLI.swift. Until then the executable reports build identity so
-// the target stays compilable and linkable at every phase boundary.
-let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments.contains("--version") || arguments.isEmpty {
-    print("FaceSlim v\(Runtime.version) (Swift port)")
-    print("  config: \(Runtime.configDir)")
-    print("  models: \(Runtime.modelDir)")
-} else {
-    FileHandle.standardError.write(Data("faceslim: CLI front end lands in Phase 11\n".utf8))
-    exit(2)
+let exitCode = CLI.main(Array(CommandLine.arguments.dropFirst())) { line in
+    print(line)
 }
+exit(Int32(exitCode))
