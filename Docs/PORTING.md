@@ -17,6 +17,14 @@ Python, and the measured fidelity of the hand-written numeric primitives.
 | `pipeline.py` — params / overrides | `Sources/FaceSlimCore/Params.swift` |
 | `pipeline.py` — presets, history | `Sources/FaceSlimCore/Presets.swift` |
 | `pipeline.py` — cv2 primitives | `Sources/FaceSlimCore/Imaging/*.swift` |
+| `pipeline.py` — TPS, effects, engine | `Sources/FaceSlimCore/Pipeline/*.swift` |
+| `pipeline.py` — ONNX engines | `Sources/FaceSlimCore/Inference/*.swift` |
+| `faceslim/exporters.py` | `Sources/FaceSlimCore/Exporters.swift` |
+| `faceslim/ui.py` | `Sources/FaceSlimCore/{UICatalog,Accessibility}.swift` |
+| `faceslim/cli.py` | `Sources/FaceSlimCore/CLI.swift` + `Sources/FaceSlimCLI/main.swift` |
+| cv2/PIL/ffmpeg platform calls | `Sources/FaceSlimAppleKit/*.swift` |
+| torch GPU warp path | `Sources/FaceSlimMetal/*` |
+| (new) FxPlug 4 plug-in | `Plugin/FaceSlimFX/` |
 
 `PARSE_*` label constants move from `models.py` into `Landmarks.swift`, next to
 the landmark index tables, because every consumer needs both.
@@ -47,6 +55,27 @@ the landmark index tables, because every consumer needs both.
    zero third-party dependencies so the numeric pipeline builds and tests on
    Linux. Adapters are wired in through `ONNXRuntimeInfo` / `ONNXBenchmarking`
    and the inference protocols.
+
+6. **The parser model is not downloaded without an ONNX runtime.** The Python
+   calls `ensure_parsing_model()` unconditionally in `FaceWarpEngine.__init__`,
+   fetching ~53 MB. With no runtime registered the model cannot be executed and
+   the engine falls back to the landmark polygon anyway, so the fetch is gated.
+
+7. **One TPS path, not two.** The Python's CPU (scipy) and GPU (torch) warps
+   disagree numerically — different regularisation, different resampling, and a
+   7x7 Gaussian on one side against a 5x5 average pool on the other. This port
+   defines one reference, matching scipy, and holds the Metal path to it, so a
+   project renders the same on any Mac. `TPSMetalEngine.gridParityError`
+   measures the gap and the macOS parity test asserts it stays small.
+
+8. **`--list-presets` sorts custom presets.** Built-in presets print in
+   declaration order, byte-identical to the Python. Custom presets come from
+   JSON, whose key order Swift's parser does not preserve, so they are sorted.
+
+9. **Real-ESRGAN does not change the frame size in Final Cut.** The post-stage
+   still upscales 2x internally, but the FxPlug filter scales back to the tile
+   size so the host's timeline geometry is untouched. The CLI keeps the Python
+   behaviour of writing the larger frame.
 
 ## Numeric fidelity vs OpenCV
 
@@ -90,12 +119,34 @@ The residual 8-bit `GaussianBlur` gap is OpenCV rounding between its fixed-point
 row and column passes; this port keeps the intermediate in float. It is bounded
 at 2 levels and is not worth emulating for a beauty filter.
 
+## What is verified, and what is not
+
+**Verified on Linux** (`swift build` + `swift test`, 294 tests):
+runtime, i18n, SHA-256, model manifests and provider resolution, parameters,
+presets, landmark tables, all imaging primitives, the TPS solve, every effect,
+the warp engine orchestration, provenance, preflight, batch manifests, the six
+workers, the UI catalog, and the CLI. This is the large majority of the port.
+
+**Not compiled anywhere.** These need macOS, and in the plug-in's case Motion:
+
+| Area | Needs |
+|---|---|
+| `Sources/FaceSlimAppleKit` (ImageIO, CoreGraphics, AVFoundation, Vision) | macOS |
+| `Sources/FaceSlimMetal` Swift + `.metal` shader | macOS |
+| `Plugin/FaceSlimFX` | macOS + Xcode + Motion (for the FxPlug SDK) |
+| The ONNX Runtime and MediaPipe adapters | those packages added to the target |
+
+The Apple targets are `#if canImport`-guarded, so the Linux build proves they
+parse and that the core does not depend on them — not that they run. Build them
+on a Mac before trusting them.
+
 ## Verification
 
 ```bash
 export PATH=/opt/swift-toolchain/usr/bin:$PATH   # or: source .swiftenv
 swift build
 swift test
+swift run faceslim --list-presets
 ```
 
 To regenerate fixtures against the pinned Python stack:

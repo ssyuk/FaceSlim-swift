@@ -31,6 +31,7 @@ let package = Package(
     products: [
         .library(name: "FaceSlimCore", targets: ["FaceSlimCore"]),
         .library(name: "FaceSlimAppleKit", targets: ["FaceSlimAppleKit"]),
+        .library(name: "FaceSlimMetal", targets: ["FaceSlimMetal"]),
         .executable(name: "faceslim", targets: ["FaceSlimCLI"])
     ],
     targets: [
@@ -42,6 +43,16 @@ let package = Package(
             name: "FaceSlimAppleKit",
             dependencies: ["FaceSlimCore"],
             path: "Sources/FaceSlimAppleKit"
+        ),
+        .target(
+            name: "FaceSlimMetal",
+            dependencies: ["FaceSlimCore"],
+            path: "Sources/FaceSlimMetal",
+            resources: [
+                // Compiled into a .metallib by SwiftPM on Apple platforms and
+                // ignored elsewhere, so the target still builds on Linux.
+                .process("Shaders")
+            ]
         ),
         .executableTarget(
             name: "FaceSlimCLI",
